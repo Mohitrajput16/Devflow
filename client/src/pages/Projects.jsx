@@ -1,13 +1,12 @@
 
 import { useState } from 'react';
 import ProjectCard from '../components/ProjectCard';
-import { useContext } from 'react';
 import { useEffect } from 'react';
 import API from '../services/api';
 
 
 function Projects() {
-  
+
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,46 +17,50 @@ function Projects() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
-const [totalPages, setTotalPages] = useState(1);
-const [limit] = useState(5);
+  const [totalPages, setTotalPages] = useState(1);
+  const limit = 5;
 
- useEffect(() => {
+
+
+useEffect(() => {
   const fetchProjects = async () => {
     try {
       setLoading(true);
       setError('');
 
-      const response = await API.get(
-        `/projects?page=${currentPage}&limit=${limit}`
-      );
+      const response = await API.get('/projects', {
+        params: {
+          page: currentPage,
+          limit,
+          search: searchTerm,
+          status: statusFilter,
+          priority: priorityFilter,
+        },
+      });
 
       setProjects(response.data.projects);
       setTotalPages(response.data.pagination.totalPages);
-
     } catch (error) {
-      console.error(error);
-      setError('Failed to fetch projects');
+      console.error(
+        'Fetch projects error:',
+        error.response?.data || error.message
+      );
+      setError(error.response?.data?.message || 'Failed to fetch projects');
     } finally {
       setLoading(false);
     }
   };
 
   fetchProjects();
-}, [currentPage]);
+}, [currentPage, searchTerm, statusFilter, priorityFilter]);
 
-  const filteredProjects = projects.filter(project => {
-    const matchesSearch =
-      project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      project.description.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus =
-      statusFilter === 'All' || project.status === statusFilter;
 
-    const matchesPriority =
-      priorityFilter === 'All' || project.priority === priorityFilter;
 
-    return matchesSearch && matchesStatus && matchesPriority;
-  });
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, priorityFilter]);
+
 
   const [formData, setFormData] = useState({
     name: '',
@@ -69,46 +72,63 @@ const [limit] = useState(5);
 
 
   const handleEdit = (project) => {
-  setEditingId(project._id);
+    setEditingId(project._id);
 
-  setFormData({
-    name: project.name,
-    description: project.description,
-    status: project.status,
-    priority: project.priority,
-    deadline: project.deadline
-      ? project.deadline.substring(0, 10)
-      : ''
-  });
-};
+    setFormData({
+      name: project.name,
+      description: project.description,
+      status: project.status,
+      priority: project.priority,
+      deadline: project.deadline
+        ? project.deadline.substring(0, 10)
+        : ''
+    });
+  };
 
-  const handleUpdate = (e) => {
-    e.preventDefault();
 
-    if (!formData.name.trim()) {
-      setError('Project name is required');
-      return;
-    }
+const handleUpdate = async (e) => {
+  e.preventDefault();
+
+  if (!formData.name.trim()) {
+    setError('Project name is required');
+    return;
+  }
+
+  try {
+    const response = await API.put(
+      `/projects/${editingId}`,
+      formData
+    );
 
     setProjects(prev =>
       prev.map(project =>
-        String(project._id) === String(editingId)
-          ? { ...project, ...formData, name: formData.name.trim() }
+        project._id === editingId
+          ? response.data.project
           : project
       )
     );
 
     setEditingId(null);
+
     setFormData({
       name: '',
       description: '',
       status: 'Planning',
       priority: 'Medium',
-      deadline: ''
+      deadline: '',
     });
 
     setError('');
-  };
+
+  } catch (error) {
+    console.error('Update error:', error.response?.data || error.message);
+
+    setError(
+      error.response?.data?.message || 'Failed to update project'
+    );
+  }
+};
+
 
   // Update form fields
   const handleChange = (e) => {
@@ -132,7 +152,7 @@ const [limit] = useState(5);
       if (editingId) {
         // Update existing project
         console.log('Editing ID:', editingId);
-console.log('Form Data:', formData);
+        console.log('Form Data:', formData);
         const response = await API.put(
           `/projects/${editingId}`,
           formData
@@ -151,8 +171,7 @@ console.log('Form Data:', formData);
         // Create new project
         const response = await API.post('/projects', formData);
 
-        setProjects(prev => [...prev, response.data.project]);
-      }
+setCurrentPage(1);      }
 
       // Reset form after successful operation
       setFormData({
@@ -291,24 +310,33 @@ console.log('Form Data:', formData);
           type="text"
           placeholder="Search projects..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setCurrentPage(1);
+          }}
           className="border rounded-lg p-3 flex-1"
         />
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setCurrentPage(1);
+          }}
           className="border rounded-lg p-3"
         >
           <option value="All">All Statuses</option>
           <option value="Planning">Planning</option>
-          <option value="In Progress">In Progress</option>s
+          <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
         </select>
 
         <select
           value={priorityFilter}
-          onChange={(e) => setPriorityFilter(e.target.value)}
+          onChange={(e) => {
+            setPriorityFilter(e.target.value);
+            setCurrentPage(1);
+          }}
           className="border rounded-lg p-3"
         >
           <option value="All">All Priorities</option>
@@ -318,6 +346,7 @@ console.log('Form Data:', formData);
         </select>
       </div>
 
+
       {/* Project List */}
       <section className="mt-10">
 
@@ -325,58 +354,50 @@ console.log('Form Data:', formData);
           All Projects ({projects.length})
         </h2>
 
-        {projects.length === 0 ? (
+        {loading ? (
+          <p className="text-slate-500">Loading projects...</p>
+        ) : error ? (
+          <p className="text-red-600">{error}</p>
+        ) : projects.length === 0 ? (
           <p className="text-slate-500 bg-white p-6 rounded-xl">
-            No projects created yet.
+            No matching projects found.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-            {/* {projects.map(project => (
+            {projects.map(project => (
               <ProjectCard
-                key={project.id}
+                key={project._id}
                 project={project}
                 onDelete={handleDelete}
                 onEdit={handleEdit}
               />
-            ))} */}
-            {filteredProjects.length === 0 ? (
-              <p>No matching projects found.</p>
-            ) : (
-              filteredProjects.map(project => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  onDelete={handleDelete}
-                  onEdit={handleEdit}
-                />
-              ))
-            )}
+            ))}
           </div>
         )}
 
       </section>
-          <div className="flex items-center justify-center gap-4 mt-6">
-  <button
-    onClick={() => setCurrentPage(prev => prev - 1)}
-    disabled={currentPage === 1}
-    className="px-4 py-2 bg-gray-700 text-white rounded disabled:opacity-40"
-  >
-    Previous
-  </button>
 
-  <span>
-    Page {currentPage} of {totalPages}
-  </span>
+      <div className="flex items-center justify-center gap-4 mt-6">
+        <button
+          onClick={() => setCurrentPage(prev => prev - 1)}
+          disabled={currentPage === 1}
+          className="px-4 py-2 bg-gray-700 text-white rounded disabled:opacity-40"
+        >
+          Previous
+        </button>
 
-  <button
-    onClick={() => setCurrentPage(prev => prev + 1)}
-    disabled={currentPage >= totalPages}
-    className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-40"
-  >
-    Next
-  </button>
-</div>
+        <span>
+          Page {currentPage} of {totalPages}
+        </span>
+
+        <button
+          onClick={() => setCurrentPage(prev => prev + 1)}
+          disabled={currentPage >= totalPages}
+          className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
     </div>
 
 

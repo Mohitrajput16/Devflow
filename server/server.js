@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import Project from './models/Project.js';
 import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import {
   notFound,
@@ -19,6 +20,8 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+app.use('/api/auth', authRoutes);
 
 app.use('/api/projects', projectRoutes);
 

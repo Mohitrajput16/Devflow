@@ -1,10 +1,8 @@
-import {
-  BrowserRouter,
-  Routes,
-  Route
-} from 'react-router-dom';
+
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
 
 import Dashboard from './pages/Dashboard';
 import Projects from './pages/Projects';
@@ -16,30 +14,27 @@ import ProjectDetails from './pages/ProjectDetails';
 
 function App() {
   return (
-
     <BrowserRouter>
       <Routes>
-
-        {/* Shared application layout */}
-        <Route element={<Layout />}>
-
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/tasks" element={<Tasks />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route
-            path="/projects/:projectId"
-            element={<ProjectDetails />}
-          />
-        </Route>
-
-        {/* Authentication pages without sidebar */}
+        {/* Public routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
+        {/* Protected routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route
+              path="/projects/:projectId"
+              element={<ProjectDetails />}
+            />
+          </Route>
+        </Route>
       </Routes>
     </BrowserRouter>
-
   );
 }
 

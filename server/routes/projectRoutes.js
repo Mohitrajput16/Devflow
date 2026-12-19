@@ -1,15 +1,20 @@
+
 import express from 'express';
 import { body } from 'express-validator';
+
+import { protect } from '../middleware/authMiddleware.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
+
 import {
   getProjects,
   createProject,
   getProjectById,
   updateProject,
-  deleteProject
+  deleteProject,
 } from '../controllers/projectController.js';
 
+const router = express.Router();
 
 const projectValidation = [
   body('name')
@@ -30,25 +35,31 @@ const projectValidation = [
   body('deadline')
     .optional({ values: 'falsy' })
     .isISO8601()
-    .withMessage('Deadline must be a valid date')
+    .withMessage('Deadline must be a valid date'),
 ];
 
-const router = express.Router();
+// All project routes require authentication
+router.use(protect);
 
+// Get all accessible projects
+router.get('/', getProjects);
+
+// Create project
 router.post('/', projectValidation, validateRequest, createProject);
 
-router.put('/:id', projectValidation, validateRequest, updateProject);
-
+// Get one project
 router.get('/:id', validateObjectId, getProjectById);
 
-router.put('/:id', validateObjectId, projectValidation, validateRequest, updateProject);
+// Update project
+router.put(
+  '/:id',
+  validateObjectId,
+  projectValidation,
+  validateRequest,
+  updateProject
+);
 
+// Delete project
 router.delete('/:id', validateObjectId, deleteProject);
-
-router.get('/', getProjects);
-router.post('/', createProject);
-router.get('/:id', getProjectById);
-router.put('/:id', updateProject);
-router.delete('/:id', deleteProject);
 
 export default router;

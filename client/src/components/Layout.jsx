@@ -1,7 +1,15 @@
 
 import { NavLink, Outlet } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 function Layout() {
+    const navigate = useNavigate();
+
+const handleLogout = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  navigate('/login');
+};
     return (
         <div className="min-h-screen bg-slate-100 flex">
 
@@ -68,6 +76,13 @@ function Layout() {
                 </nav>
 
                 <p>User Profile</p>
+
+                <button
+  onClick={handleLogout}
+  className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+>
+  Logout
+</button>
             </aside>
 
             {/* Main Content */}
@@ -80,6 +95,7 @@ function Layout() {
             </main>
 
         </div>
+        
     );
 }
 

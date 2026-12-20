@@ -5,6 +5,8 @@ import Project from './models/Project.js';
 import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
+import taskRoutes from './routes/taskRoutes.js';
+
 import {
   notFound,
   errorHandler
@@ -24,6 +26,8 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 
 app.use('/api/projects', projectRoutes);
+
+app.use('/api/tasks', taskRoutes);
 
 // Error handling middleware
 app.use(notFound);
